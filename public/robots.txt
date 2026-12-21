@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Production domain sitemap (update if you use a different domain)
+Sitemap: https://finisherpandey.com/sitemap.xml

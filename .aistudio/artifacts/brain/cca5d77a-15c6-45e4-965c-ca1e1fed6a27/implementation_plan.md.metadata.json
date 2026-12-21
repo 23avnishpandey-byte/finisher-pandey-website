@@ -1,0 +1,6 @@
+{
+  "summary": "Architectural and UX plan to hide the Weekly Batch Timetable for now, update mobile quick navigation to Programs, build a full-screen Coach Admin Studio CMS covering all website sections, and add first-run Username/Password setup plus WebAuthn Fingerprint authentication.",
+  "updatedAt": "2026-12-21T07:49:32.869093206Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

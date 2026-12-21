@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'vilasahi@gmail.com'
+          || request.auth.token.email == '23avnishpandey@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // 3. Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'phone', 'source', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'name',
+          'phone',
+          'source',
+          'goal',
+          'programInterest',
+          'experienceLevel',
+          'preferredBatch',
+          'message',
+          'aiSummary',
+          'status',
+          'coachNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20
+        && data.phone.matches('^[0-9+\\-\\s()]{7,20}$')
+        && data.source in ['entry_gate', 'ai_coach', 'contact_form', 'timetable_slot', 'program_card']
+        && data.status in ['new', 'contacted', 'enrolled', 'archived']
+        && data.createdAt is timestamp
+        && (!('goal' in data) || (data.goal is string && data.goal.size() <= 120))
+        && (!('programInterest' in data) || (data.programInterest is string && data.programInterest.size() <= 100))
+        && (!('experienceLevel' in data) || (data.experienceLevel is string && data.experienceLevel.size() <= 60))
+        && (!('preferredBatch' in data) || (data.preferredBatch is string && data.preferredBatch.size() <= 80))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 600))
+        && (!('aiSummary' in data) || (data.aiSummary is string && data.aiSummary.size() <= 900))
+        && (!('coachNotes' in data) || (data.coachNotes is string && data.coachNotes.size() <= 500))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'name',
+          'role',
+          'category',
+          'duration',
+          'beforeStat',
+          'outcomeStat',
+          'quote',
+          'rating',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'role',
+          'category',
+          'duration',
+          'beforeStat',
+          'outcomeStat',
+          'quote',
+          'rating',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 80
+        && data.category in ['Fat Loss', 'MMA & BJJ', 'Self-Defense', 'Kids Batch', 'Strength & Conditioning']
+        && data.duration is string && data.duration.size() >= 2 && data.duration.size() <= 40
+        && data.beforeStat is string && data.beforeStat.size() >= 2 && data.beforeStat.size() <= 80
+        && data.outcomeStat is string && data.outcomeStat.size() >= 2 && data.outcomeStat.size() <= 80
+        && data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 360
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.status in ['pending', 'published', 'rejected']
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidBatchSlot(data) {
+      return data.keys().hasAll([
+          'dayGroup',
+          'timeSlot',
+          'title',
+          'styleTag',
+          'level',
+          'availability',
+          'sortOrder',
+          'isActive',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dayGroup',
+          'timeSlot',
+          'title',
+          'styleTag',
+          'level',
+          'availability',
+          'coachNote',
+          'sortOrder',
+          'isActive',
+          'updatedAt'
+        ])
+        && data.dayGroup in ['Mon–Sat', 'Mon/Wed/Fri', 'Tue/Thu/Sat', 'Weekend']
+        && data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 40
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 80
+        && data.styleTag is string && data.styleTag.size() >= 2 && data.styleTag.size() <= 40
+        && data.level is string && data.level.size() >= 2 && data.level.size() <= 50
+        && data.availability in ['Open', 'Limited Spots', 'Waitlist']
+        && (!('coachNote' in data) || (data.coachNote is string && data.coachNote.size() <= 140))
+        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100
+        && data.isActive is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && (!('name' in data) || (data.name is string && data.name.size() <= 80))
+        && data.role == 'coach_admin'
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Leads Collection (Write-Only Dropbox for Public; Coach Admin Full Management)
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && (isAdmin() || (incoming().status == 'new' && !('coachNotes' in incoming())));
+      allow update: if isValidId(leadId)
+        && isAdmin()
+        && isValidLead(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'coachNotes', 'goal', 'programInterest', 'preferredBatch', 'updatedAt']);
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    // 5. Reviews Collection (Public Read of Published + Public Pending Submission; Admin Moderation)
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && (isAdmin() || incoming().status == 'pending');
+      allow update: if isValidId(reviewId)
+        && isAdmin()
+        && isValidReview(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'quote', 'role', 'outcomeStat', 'updatedAt']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    // 6. Batches Timetable Collection (Public Active Timetable; Admin Editable)
+    match /batches/{batchId} {
+      allow get: if isValidId(batchId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(batchId)
+        && isAdmin()
+        && isValidBatchSlot(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(batchId)
+        && isAdmin()
+        && isValidBatchSlot(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'dayGroup',
+          'timeSlot',
+          'title',
+          'styleTag',
+          'level',
+          'availability',
+          'coachNote',
+          'sortOrder',
+          'isActive',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(batchId) && isAdmin();
+    }
+
+    // 7. Admins RBAC Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Prospective member lead captured from entry gate, AI Coach qualification, timetable slot tap, or contact form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Visitor or prospect name"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[0-9+\\-\\s()]{7,20}$",
+          "description": "Visitor WhatsApp or mobile number"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "entry_gate",
+            "ai_coach",
+            "contact_form",
+            "timetable_slot",
+            "program_card"
+          ],
+          "description": "Funnel surface where lead was captured"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Primary fitness or combat training goal"
+        },
+        "programInterest": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Requested training program or fighting style"
+        },
+        "experienceLevel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Beginner, intermediate, or fighter experience"
+        },
+        "preferredBatch": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Preferred morning or evening time slot"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Additional prospect notes or question"
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 900,
+          "description": "AI Coach structured qualification summary ready for WhatsApp"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "contacted",
+            "enrolled",
+            "archived"
+          ],
+          "description": "Lead pipeline status managed by Coach Avinash"
+        },
+        "coachNotes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Private coach follow-up notes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of lead creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update"
+        }
+      },
+      "required": [
+        "name",
+        "phone",
+        "source",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Member testimonial and transformation highlight for Paradise Fight Club Nashik.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Member display name"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Member batch, profession, or locality"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Fat Loss",
+            "MMA & BJJ",
+            "Self-Defense",
+            "Kids Batch",
+            "Strength & Conditioning"
+          ],
+          "description": "Training track category"
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Training duration"
+        },
+        "beforeStat": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Starting point or initial challenge"
+        },
+        "outcomeStat": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Measured progress or milestone"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 360,
+          "description": "Member testimonial quote"
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "published",
+            "rejected"
+          ],
+          "description": "Moderation status controlled by Coach Admin"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of submission"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of moderation update"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "category",
+        "duration",
+        "beforeStat",
+        "outcomeStat",
+        "quote",
+        "rating",
+        "status",
+        "createdAt"
+      ]
+    },
+    "BatchSlot": {
+      "title": "BatchSlot",
+      "description": "Weekly training batch schedule managed by Coach Avinash.",
+      "type": "object",
+      "properties": {
+        "dayGroup": {
+          "type": "string",
+          "enum": [
+            "Mon–Sat",
+            "Mon/Wed/Fri",
+            "Tue/Thu/Sat",
+            "Weekend"
+          ],
+          "description": "Days of the week"
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Time window label"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "description": "Batch session title"
+        },
+        "styleTag": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Discipline category"
+        },
+        "level": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50,
+          "description": "Target experience level"
+        },
+        "availability": {
+          "type": "string",
+          "enum": [
+            "Open",
+            "Limited Spots",
+            "Waitlist"
+          ],
+          "description": "Live batch availability badge"
+        },
+        "coachNote": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Practical gear or session note"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Numeric ordering priority"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Whether the batch is active on public timetable"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of schedule update"
+        }
+      },
+      "required": [
+        "dayGroup",
+        "timeSlot",
+        "title",
+        "styleTag",
+        "level",
+        "availability",
+        "sortOrder",
+        "isActive",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized coach or admin account allowed to access the Finisher Pandey admin dashboard.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Verified Google account email"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Coach or admin display name"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "coach_admin"
+          ],
+          "description": "Admin role identifier"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin was added"
+        }
+      },
+      "required": [
+        "email",
+        "role",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Write-only prospect dropbox for visitors; full read/manage access restricted strictly to Coach Admins."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Member reviews; visitors can submit pending reviews and read published stories, while admins moderate."
+    },
+    "/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/BatchSlot" },
+      "description": "Weekly batch timetable readable publicly when active and editable only by Coach Admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Coach Admin RBAC registry readable and manageable only by verified admins."
+    }
+  }
+}
