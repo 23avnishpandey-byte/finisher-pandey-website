@@ -1602,7 +1602,18 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    // Cache fingerprinted JS/CSS and images aggressively. This removes repeat
+    // loading delays while keeping the HTML shell fresh after each deploy.
+    app.use(
+      express.static(distDir, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (/\/[a-f0-9]{8,}\.(js|css)$/i.test(filePath.replaceAll('\\', '/'))) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get('/{*splat}', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
