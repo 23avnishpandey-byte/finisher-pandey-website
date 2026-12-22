@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /admin/
 
 # Production domain sitemap (update if you use a different domain)
 Sitemap: https://finisherpandey.com/sitemap.xml

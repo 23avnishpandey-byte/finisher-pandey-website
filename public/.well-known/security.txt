@@ -1,0 +1,3 @@
+Contact: mailto:23avnishpandey@gmail.com
+Preferred-Languages: en
+Canonical: https://finisherpandey.com/.well-known/security.txt
