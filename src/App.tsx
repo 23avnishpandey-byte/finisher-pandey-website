@@ -781,6 +781,8 @@ export default function App() {
     DEFAULT_SITE_CONTENT.fightingStyles[0].id
   );
   const [programFilter, setProgramFilter] = useState<ProgramFilter>('All');
+  const [coachingStylePickerOpen, setCoachingStylePickerOpen] = useState(false);
+  const [selectedCoachingStyles, setSelectedCoachingStyles] = useState<string[]>([]);
   const [batchFilter, setBatchFilter] = useState<BatchFilter>('All');
   const [lightboxImage, setLightboxImage] = useState<(typeof GALLERY_ITEMS)[number] | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
@@ -2535,47 +2537,84 @@ export default function App() {
           </div>
         </section>
 
-        <section id="coaching-menu" className="border-b border-[var(--border-subtle)] bg-luxury-grid py-12 sm:py-16">
+        <section id="coaching-menu" className="relative isolate overflow-hidden border-b border-[var(--border-subtle)] bg-luxury-grid py-14 sm:py-20">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-28 right-[-8rem] -z-10 h-96 w-96 rounded-full bg-[var(--accent-glow)] blur-3xl" />
           <div className="mx-auto max-w-7xl px-4 sm:px-8">
             <Reveal>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <div className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-                    Train your way · Nashik
+              <div className="gloss-panel relative overflow-hidden rounded-[2rem] border-[var(--border-gold)] p-6 shadow-2xl sm:p-10">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-16 select-none font-display text-[9rem] font-black italic tracking-tighter text-[var(--accent)] opacity-[.045] sm:text-[14rem]">FP</div>
+                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-2xl border border-[var(--border-gold)] bg-black shadow-[0_0_28px_rgba(229,190,125,.18)]" aria-label="Finisher Pandey custom panda mark">
+                      <svg viewBox="0 0 64 64" className="h-14 w-14" role="img" aria-label="Finisher Pandey panda emblem">
+                        <path d="M13 20 7 9l15 4a24 24 0 0 1 20 0l15-4-6 11a24 24 0 1 1-38 0Z" fill="#13151b" stroke="#e5be7d" strokeWidth="2.2" strokeLinejoin="round" />
+                        <path d="M12 22 7 12l13 4m32 6 5-10-13 4" fill="#a9162d" stroke="#e5be7d" strokeWidth="1.6" strokeLinejoin="round" />
+                        <path d="M16 30c1-8 9-12 16-8 7-4 15 0 16 8l-4 12c-3 7-8 10-12 10s-9-3-12-10Z" fill="#eee7dc" />
+                        <path d="m17 29 13 3-2 6-12-2Zm30 0-13 3 2 6 12-2Z" fill="#121319" />
+                        <path d="m24 33 5 2m11-2-5 2" stroke="#e5be7d" strokeWidth="2" strokeLinecap="round" />
+                        <path d="M27 42q5-5 10 0l-5 5Z" fill="#121319" />
+                        <path d="M21 46 15 51m28-5 6 5" stroke="#a9162d" strokeWidth="3" strokeLinecap="round" />
+                      </svg>
+                    </div>
+                    <div>
+                      <div className="font-mono text-[10px] font-semibold uppercase tracking-[.22em] text-[var(--accent)]">FINISHER PANDEY</div>
+                      <h2 className="mt-1 font-display text-3xl font-black uppercase leading-none tracking-tight text-[var(--text-main)] sm:text-5xl">Coaching Menu</h2>
+                    </div>
                   </div>
-                  <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[var(--text-main)] sm:text-5xl">
-                    Coaching Menu
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-sub)] sm:text-base">
-                    Practical coaching for beginners, fitness goals, and fighters. Choose a group
-                    class or build your focus with Coach {activeProfile.fullName}.
-                  </p>
+                  <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[var(--text-sub)]">
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-black/20 px-3 py-2">12 years experience</span>
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-black/20 px-3 py-2">200+ students trained</span>
+                    <span className="rounded-full border border-[var(--border-subtle)] bg-black/20 px-3 py-2">BJJ Brown Belt</span>
+                  </div>
                 </div>
-                <a href={buildWhatsAppLink(`Hi Coach ${activeProfile.fullName}, please share current fees and batch details for your coaching programs.`)} target="_blank" rel="noopener noreferrer" className="gloss-gold-btn inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold">
-                  <MessageCircle className="h-4 w-4" /> Ask for Fees &amp; Timings
-                </a>
+                <div className="relative mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)]">
+                  <span className="font-semibold text-[var(--text-main)]">Coach {activeProfile.fullName}</span><span>·</span><span>Paradise Fight Club</span><span>·</span><span>{activeProfile.city}</span>
+                </div>
               </div>
             </Reveal>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { title: 'MMA & Combat Training', detail: 'MMA fundamentals, boxing, kickboxing, Muay Thai, and wrestling.', icon: Swords },
-                { title: 'Brazilian Jiu-Jitsu', detail: 'Gi and No-Gi grappling, technique, control, and steady skill building.', icon: Shield },
-                { title: 'Self-Defence', detail: 'Awareness, movement, confidence, and practical coached drills.', icon: Shield },
-                { title: 'Fat-Loss & Fitness', detail: 'Structured training for conditioning, strength, and sustainable progress.', icon: HeartPulse },
-                { title: 'Nutrition Guidance', detail: 'Personalised food and training guidance based on your goals.', icon: Flame },
-                { title: '1-to-1 Personal Coaching', detail: 'Choose your focus: MMA, self-defence, fitness, or fight preparation.', icon: UserCog },
-                { title: 'Fight Preparation', detail: 'Focused skill, conditioning, and training support for amateur or pro goals.', icon: Award },
-                { title: 'Kids Martial Arts', detail: 'Age-appropriate classes focused on fundamentals, discipline, and movement.', icon: Users },
-              ].map(({ title, detail, icon: Icon }) => (
-                <article key={title} className="gloss-panel rounded-2xl border border-[var(--border-subtle)] p-5 transition-transform hover:-translate-y-1 hover:border-[var(--border-gold)]">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-gold)] bg-[var(--accent-glow)] text-[var(--accent)]"><Icon className="h-5 w-5" /></div>
-                  <h3 className="mt-4 font-display text-lg font-bold text-[var(--text-main)]">{title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-sub)]">{detail}</p>
-                  <button type="button" onClick={() => handleSelectTopicToContact(title, `Hi Coach ${activeProfile.fullName}, I’m interested in ${title}. Please share the fees and available batch timings.`)} className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[var(--accent)] hover:underline">Ask about this <ArrowRight className="h-3.5 w-3.5" /></button>
-                </article>
-              ))}
+
+            <div className="mt-9 grid gap-5 lg:grid-cols-[.9fr_1.1fr]">
+              <Reveal>
+                <div className="gloss-panel h-full rounded-3xl border border-[var(--border-gold)] p-5 sm:p-7">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[.18em] text-[var(--accent)]">01 · Pick your styles</div>
+                  <h3 className="mt-2 font-display text-2xl font-extrabold text-[var(--text-main)] sm:text-3xl">Fighting styles</h3>
+                  <p className="mt-2 text-sm text-[var(--text-sub)]">Open the glass panel and choose up to four. Or leave them unselected and tell the coach what you’re interested in.</p>
+                  <button type="button" aria-expanded={coachingStylePickerOpen} onClick={() => setCoachingStylePickerOpen((open) => !open)} className="gloss-gold-btn mt-5 flex min-h-[48px] w-full items-center justify-between rounded-xl px-4 text-left text-sm font-bold">
+                    <span>{coachingStylePickerOpen ? 'Close style picker' : selectedCoachingStyles.length ? `${selectedCoachingStyles.length} styles selected` : 'Choose fighting styles'}</span><ChevronRight className={`h-4 w-4 transition-transform ${coachingStylePickerOpen ? 'rotate-90' : ''}`} />
+                  </button>
+                  {coachingStylePickerOpen && <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-gold)] bg-black/40 p-3 backdrop-blur-xl sm:grid-cols-3">
+                    {activeStyles.map((style) => {
+                      const selected = selectedCoachingStyles.includes(style.name);
+                      const disabled = !selected && selectedCoachingStyles.length >= 4;
+                      return <button key={style.id} type="button" disabled={disabled} aria-pressed={selected} onClick={() => setSelectedCoachingStyles((current) => selected ? current.filter((name) => name !== style.name) : [...current, style.name])} className={`min-h-[42px] rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${selected ? 'border-[var(--accent)] bg-[var(--accent-glow)] text-[var(--text-main)]' : 'border-white/10 bg-white/[.04] text-[var(--text-sub)] hover:border-[var(--border-gold)]'} disabled:cursor-not-allowed disabled:opacity-40`}>{style.name}</button>;
+                    })}
+                    <div className="col-span-full px-1 pt-1 text-[11px] text-[var(--text-muted)]">Choose up to 4 · {selectedCoachingStyles.length}/4 selected</div>
+                  </div>}
+                  {selectedCoachingStyles.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{selectedCoachingStyles.map((name) => <span key={name} className="rounded-full border border-[var(--border-gold)] bg-[var(--accent-glow)] px-2.5 py-1 text-[11px] text-[var(--text-main)]">{name}</span>)}</div>}
+                </div>
+              </Reveal>
+              <Reveal>
+                <div className="gloss-panel h-full rounded-3xl border border-[var(--border-subtle)] p-5 sm:p-7">
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[.18em] text-[var(--accent)]">02 · Choose a program</div>
+                  <h3 className="mt-2 font-display text-2xl font-extrabold text-[var(--text-main)] sm:text-3xl">Training programs</h3>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {['1-to-1 Personal Coaching', 'Group MMA & BJJ Classes', 'Fat-Loss & Fitness', 'Nutrition Guidance', 'Self-Defence Training', 'Kids Martial Arts', 'Pro / Amateur Fight Preparation'].map((program) => (
+                      <button key={program} type="button" onClick={() => handleSelectTopicToContact(program, `Hi Coach ${activeProfile.fullName}, I’m interested in ${program}${selectedCoachingStyles.length ? `, especially ${selectedCoachingStyles.join(', ')}` : ''}. Please share the next steps and available timings.`)} className="group flex min-h-[54px] items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/[.035] px-3.5 py-3 text-left text-sm font-semibold text-[var(--text-main)] transition hover:border-[var(--border-gold)] hover:bg-[var(--accent-glow)]"><span>{program}</span><ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent)] transition-transform group-hover:translate-x-1" /></button>
+                    ))}
+                  </div>
+                </div>
+              </Reveal>
             </div>
-            <p className="mt-5 text-center text-xs text-[var(--text-muted)]">Fees and current availability are shared directly by the coach.</p>
+
+            <div className="gloss-panel mt-5 flex flex-col gap-4 rounded-2xl border border-[var(--border-subtle)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="text-sm font-semibold text-[var(--text-main)]">Questions or want a personal plan? Contact Coach {activeProfile.fullName}.</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-[var(--text-sub)]">
+                <a className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]" href={`tel:${activeProfile.whatsappRaw}`}><Phone className="h-3.5 w-3.5 text-[var(--accent)]" />{activeProfile.phoneDisplay}</a>
+                <a className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]" href={`mailto:${activeProfile.email}`}><Mail className="h-3.5 w-3.5 text-[var(--accent)]" />{activeProfile.email}</a>
+                <a className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]" href={activeProfile.instagramUrl} target="_blank" rel="noopener noreferrer"><Instagram className="h-3.5 w-3.5 text-[var(--accent)]" />{activeProfile.instagramHandle}</a>
+                <a className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]" href="https://finisherpandey.com" target="_blank" rel="noopener noreferrer"><ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent)]" />finisherpandey.com</a>
+              </div>
+            </div>
           </div>
         </section>
 
