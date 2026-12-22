@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0b0c11"/>
+  <path d="M32 5 55 18v28L32 59 9 46V18Z" fill="none" stroke="#e11d48" stroke-width="3"/>
+  <path d="M19 18 45 46M45 18 19 46" stroke="#e5be7d" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <text x="32" y="39" text-anchor="middle" fill="#f6f4ef" font-family="Arial,sans-serif" font-size="19" font-weight="800">FP</text>
+</svg>
