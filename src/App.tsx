@@ -1030,6 +1030,7 @@ export default function App() {
   const [clipMuted, setClipMuted] = useState<boolean>(true);
   const [clipSlowMo, setClipSlowMo] = useState<boolean>(false);
   const highlightVideoRef = useRef<HTMLVideoElement>(null);
+  const clipGalleryRef = useRef<HTMLDivElement>(null);
 
   const activeClip = useMemo(
     () => TRAINING_CLIPS.find((c) => c.id === activeClipId) || TRAINING_CLIPS[0],
@@ -2109,10 +2110,7 @@ export default function App() {
                     className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/45 to-transparent"
                   />
 
-                  <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-between font-mono text-[11px] text-[#F6F4EF]">
-                    <span className="rounded-lg bg-black/70 px-2.5 py-1 text-[#E5BE7D]">
-                      {activeClip.duration}
-                    </span>
+                  <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-end font-mono text-[11px] text-[#F6F4EF]">
                     {clipSlowMo && (
                       <span className="rounded-lg bg-black/75 px-2.5 py-1 text-[#F6F4EF]">
                         0.5× Slow-Mo
@@ -2183,8 +2181,16 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between gap-4 lg:col-span-7">
-                <div className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 sm:grid sm:grid-cols-3 sm:overflow-visible">
+              <div className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-7">
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="text-xs font-medium text-[var(--text-muted)]">Swipe or tap to explore training clips</p>
+                    <div className="flex gap-2">
+                      <button type="button" aria-label="Scroll clips left" onClick={() => clipGalleryRef.current?.scrollBy({ left: -240, behavior: 'smooth' })} className="gloss-panel inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-main)] hover:border-[var(--border-gold)]"><ChevronLeft className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Scroll clips right" onClick={() => clipGalleryRef.current?.scrollBy({ left: 240, behavior: 'smooth' })} className="gloss-panel inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-main)] hover:border-[var(--border-gold)]"><ChevronRight className="h-4 w-4" /></button>
+                    </div>
+                  </div>
+                  <div ref={clipGalleryRef} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2">
                   {TRAINING_CLIPS.map((clip) => {
                     const selected = clip.id === activeClip.id;
                     return (
@@ -2192,25 +2198,23 @@ export default function App() {
                         key={clip.id}
                         type="button"
                         onClick={() => handleSelectClip(clip.id)}
-                        className={`gloss-panel flex w-[220px] shrink-0 snap-start flex-col justify-between rounded-xl p-3.5 text-left transition-all sm:w-auto ${
+                        className={`gloss-panel group relative w-[190px] shrink-0 snap-start overflow-hidden rounded-xl text-left transition-all ${
                           selected
                             ? '!border-[var(--accent)] shadow-[0_0_20px_var(--accent-glow)]'
                             : 'hover:border-[var(--border-gold)]'
                         }`}
                       >
-                        <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="font-semibold text-[var(--accent)]">{clip.num}</span>
-                          <span className="text-[var(--text-muted)]">{clip.duration}</span>
+                        <div className="relative aspect-[4/3] overflow-hidden bg-black">
+                          <img src={clip.poster} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+                          <span className="absolute top-2 left-2 rounded-md bg-black/70 px-2 py-0.5 font-mono text-[10px] text-[#E5BE7D]">{clip.num}</span>
+                          <span className="absolute right-2 bottom-2 left-2 line-clamp-2 font-display text-sm font-bold leading-snug text-white">{clip.title}</span>
                         </div>
-                        <div className="mt-2 font-display text-sm font-bold leading-snug text-[var(--text-main)]">
-                          {clip.title}
-                        </div>
-                        <div className="mt-1 text-[11px] text-[var(--text-muted)]">
-                          {clip.discipline}
-                        </div>
+                        <div className="px-3 py-2 text-[10px] text-[var(--text-muted)]">{clip.discipline}</div>
                       </button>
                     );
                   })}
+                  </div>
                 </div>
 
                 <div className="gloss-panel flex flex-1 flex-col justify-between rounded-2xl border-[var(--border-gold)] p-5 sm:p-7">
