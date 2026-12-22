@@ -665,6 +665,62 @@ const CHAT_RESPONSE_SCHEMA = {
   required: ['reply', 'qualification', 'suggestedNextChips'],
 };
 
+// Keeps the coach useful on deployments where an optional Gemini key has not
+// been added yet. This is intentionally small, factual, and based on the live
+// CMS profile rather than invented prices or promises.
+function buildLocalCoachReply(message: string, cms: SiteContentConfig) {
+  const text = message.toLowerCase();
+  const profile = cms.profile;
+  const whatsapp = profile.phoneDisplay;
+  const programs = cms.programs.map((program) => program.title);
+  const pick = (needle: string) => programs.find((program) => program.toLowerCase().includes(needle)) || '';
+  let goal = '';
+  let recommendedProgram = '';
+  let reply = `Namaste! I can help you choose the right training at ${profile.academy}. We offer MMA, BJJ, striking, fitness and personal coaching in ${profile.city}. What is your main goal?`;
+
+  if (/price|fee|cost|料金|rupee|₹/.test(text)) {
+    reply = `Fees are shared by the academy after understanding your goal and preferred batch. Send your goal and timing here, or message Coach ${profile.fullName} on WhatsApp at ${whatsapp} for current pricing.`;
+  } else if (/where|address|location|nashik|near/.test(text)) {
+    reply = `${profile.academy} is in ${profile.city}: ${profile.address}. Tell me whether you prefer a group batch or 1-to-1 coaching and I’ll guide you to the right next step.`;
+  } else if (/one.?to.?one|personal|private|individual/.test(text)) {
+    goal = 'Personal coaching';
+    recommendedProgram = pick('1-on-1') || pick('personal');
+    reply = `1-to-1 coaching is available for focused MMA, BJJ, fitness, and fight preparation. What would you like to improve first—skills, fitness, or competition preparation?`;
+  } else if (/kids|child|children/.test(text)) {
+    goal = 'Kids martial arts';
+    recommendedProgram = pick('kids');
+    reply = `Kids’ martial arts is available with age-appropriate coaching and fundamentals. How old is the student, and do you prefer a weekday or weekend session?`;
+  } else if (/fat loss|weight loss|fitness|diet|nutrition/.test(text)) {
+    goal = 'Fitness and fat loss';
+    recommendedProgram = pick('fat loss') || pick('fitness');
+    reply = `For fat loss and fitness, Coach Avinash can combine structured training with practical nutrition guidance. Are you starting as a beginner, or do you already train regularly?`;
+  } else if (/bjj|jiu.?jitsu|grappl/.test(text)) {
+    goal = 'Brazilian Jiu-Jitsu';
+    recommendedProgram = pick('bjj');
+    reply = `BJJ training covers technique, positional control, and Gi or No-Gi practice. What is your experience level—beginner, some experience, or competition-focused?`;
+  } else if (/mma|fight|fighter|combat|boxing|kickbox|muay|wrestl|self.?defen/.test(text)) {
+    goal = 'Combat-sports training';
+    recommendedProgram = pick('mma') || pick('fight') || 'MMA & combat-sports coaching';
+    reply = `Great—${profile.academy} coaches MMA and the supporting disciplines needed for real progress. Are you training for fitness, self-defence, or an upcoming fight?`;
+  }
+
+  const readyToSend = Boolean(goal);
+  return {
+    reply,
+    qualification: {
+      goal,
+      recommendedProgram,
+      experienceLevel: '',
+      preferredTiming: '',
+      readyToSend,
+      whatsappSummary: readyToSend
+        ? `Hi Coach ${profile.fullName.split(' ')[0]}, I just qualified on FinisherPandey.com: Goal: ${goal}; Program: ${recommendedProgram || 'coaching'}; Experience: to be confirmed; Preferred timing: to be confirmed.`
+        : '',
+    },
+    suggestedNextChips: ['MMA training', 'BJJ classes', '1-to-1 coaching'],
+  };
+}
+
 async function startServer() {
   await ensureDataDir();
   const app = express();
@@ -1417,13 +1473,6 @@ async function startServer() {
       const savedCms = await readJsonFile<SiteContentConfig | null>(CMS_FILE, null);
       const activeCms = savedCms ? normalizeSiteContent(savedCms) : DEFAULT_SITE_CONTENT;
 
-      if (!ai) {
-        res.status(503).json({
-          error: `AI Coach service is not configured yet. Message Coach ${activeCms.profile.fullName} directly on WhatsApp (${activeCms.profile.phoneDisplay}).`,
-        });
-        return;
-      }
-
       const body = req.body as {
         message?: unknown;
         history?: unknown;
@@ -1464,6 +1513,11 @@ async function startServer() {
       ].filter(Boolean);
       const visitorMeta = metaParts.length > 0 ? `[Visitor Profile: ${metaParts.join(' | ')}]\n` : '';
       const promptInput = `${visitorMeta}${historyContext}Visitor: ${safeMessage}`;
+
+      if (!ai) {
+        res.json(buildLocalCoachReply(safeMessage, activeCms));
+        return;
+      }
 
       const interaction = await ai.interactions.create({
         model: 'gemini-3.5-flash-lite',

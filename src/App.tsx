@@ -706,7 +706,7 @@ export default function App() {
     {
       id: 'welcome',
       role: 'assistant',
-      text: "Namaste! I'm the Finisher Pandey AI Coach for Paradise Fight Club, Nashik. Tell me your training goal or preferred batch timing and I'll match your plan for Coach Avinash.",
+        text: "Namaste! I’m here to help you choose the right training plan at Paradise Fight Club. Tell me your goal—MMA, BJJ, fitness, fat loss, self-defence, or 1-to-1 coaching—and I’ll ask a couple of quick questions.",
     },
   ]);
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -3834,16 +3834,20 @@ export default function App() {
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-4 py-3.5">
               <div className="flex items-center gap-2.5">
-                <div className="gloss-gold-btn flex h-9 w-9 items-center justify-center rounded-xl !p-0">
-                  <Bot className="h-4 w-4" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-gold)] bg-black shadow-[0_0_16px_rgba(212,180,131,.2)]">
+                  <img
+                    src="/assets/optimized/finisher-danger-logo.webp"
+                    alt="Finisher Pandey logo"
+                    className="h-full w-full object-contain p-1"
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5 font-display text-sm font-bold text-[var(--text-main)]">
-                    <span>Finisher AI Coach</span>
+                    <span>Ask Coach Avinash</span>
                     <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                   </div>
                   <div className="font-mono text-[10px] text-[var(--accent)]">
-                    Goal Matcher &amp; WhatsApp Summary
+                    Friendly training guidance · Nashik
                   </div>
                 </div>
               </div>
@@ -4022,7 +4026,7 @@ export default function App() {
                 </button>
               </div>
               <div className="mt-2 flex items-center justify-between px-1 text-[10px] text-[var(--text-muted)]">
-                <span>AI Goal Qualifier</span>
+                <span>Real guidance, quick reply</span>
                 <a
                   href={buildWhatsAppLink()}
                   target="_blank"
@@ -4043,7 +4047,7 @@ export default function App() {
             className="gloss-gold-btn hidden h-13 items-center gap-2.5 rounded-2xl px-5 text-sm font-bold shadow-2xl md:flex"
           >
             <Bot className="h-5 w-5" />
-            <span>Ask AI Coach</span>
+            <span>Ask the Coach</span>
           </button>
         )}
       </div>
