@@ -1648,6 +1648,7 @@ export default function App() {
                   ? [{ label: 'Weekly Batch Timetable', id: 'schedule' }]
                   : []),
                 { label: `${activePrograms.length} Training Programs`, id: 'programs' },
+                { label: 'Coaching Menu', id: 'coaching-menu' },
                 ...(activeSections.showNutritionTools
                   ? [{ label: 'Athlete Tools & Macros', id: 'nutrition' }]
                   : []),
@@ -2531,6 +2532,50 @@ export default function App() {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+
+        <section id="coaching-menu" className="border-b border-[var(--border-subtle)] bg-luxury-grid py-12 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-8">
+            <Reveal>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <div className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
+                    Train your way · Nashik
+                  </div>
+                  <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[var(--text-main)] sm:text-5xl">
+                    Coaching Menu
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-sub)] sm:text-base">
+                    Practical coaching for beginners, fitness goals, and fighters. Choose a group
+                    class or build your focus with Coach {activeProfile.fullName}.
+                  </p>
+                </div>
+                <a href={buildWhatsAppLink(`Hi Coach ${activeProfile.fullName}, please share current fees and batch details for your coaching programs.`)} target="_blank" rel="noopener noreferrer" className="gloss-gold-btn inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold">
+                  <MessageCircle className="h-4 w-4" /> Ask for Fees &amp; Timings
+                </a>
+              </div>
+            </Reveal>
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { title: 'MMA & Combat Training', detail: 'MMA fundamentals, boxing, kickboxing, Muay Thai, and wrestling.', icon: Swords },
+                { title: 'Brazilian Jiu-Jitsu', detail: 'Gi and No-Gi grappling, technique, control, and steady skill building.', icon: Shield },
+                { title: 'Self-Defence', detail: 'Awareness, movement, confidence, and practical coached drills.', icon: Shield },
+                { title: 'Fat-Loss & Fitness', detail: 'Structured training for conditioning, strength, and sustainable progress.', icon: HeartPulse },
+                { title: 'Nutrition Guidance', detail: 'Personalised food and training guidance based on your goals.', icon: Flame },
+                { title: '1-to-1 Personal Coaching', detail: 'Choose your focus: MMA, self-defence, fitness, or fight preparation.', icon: UserCog },
+                { title: 'Fight Preparation', detail: 'Focused skill, conditioning, and training support for amateur or pro goals.', icon: Award },
+                { title: 'Kids Martial Arts', detail: 'Age-appropriate classes focused on fundamentals, discipline, and movement.', icon: Users },
+              ].map(({ title, detail, icon: Icon }) => (
+                <article key={title} className="gloss-panel rounded-2xl border border-[var(--border-subtle)] p-5 transition-transform hover:-translate-y-1 hover:border-[var(--border-gold)]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-gold)] bg-[var(--accent-glow)] text-[var(--accent)]"><Icon className="h-5 w-5" /></div>
+                  <h3 className="mt-4 font-display text-lg font-bold text-[var(--text-main)]">{title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-sub)]">{detail}</p>
+                  <button type="button" onClick={() => handleSelectTopicToContact(title, `Hi Coach ${activeProfile.fullName}, I’m interested in ${title}. Please share the fees and available batch timings.`)} className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-[var(--accent)] hover:underline">Ask about this <ArrowRight className="h-3.5 w-3.5" /></button>
+                </article>
+              ))}
+            </div>
+            <p className="mt-5 text-center text-xs text-[var(--text-muted)]">Fees and current availability are shared directly by the coach.</p>
           </div>
         </section>
 
