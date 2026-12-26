@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -77,7 +77,9 @@ import {
   submitLeadToServer,
   submitReviewToServer,
 } from './lib/adminApi';
-import { CoachAdminModal } from './components/CoachAdminModal';
+const CoachAdminModal = lazy(() =>
+  import('./components/CoachAdminModal').then((module) => ({ default: module.CoachAdminModal }))
+);
 
 interface ChatMessage {
   id: string;
@@ -4438,20 +4440,28 @@ export default function App() {
       )}
 
       {/* Coach Admin Studio (Full-Screen CMS + Leads + Biometrics) */}
-      <CoachAdminModal
-        open={adminModalOpen}
-        onClose={() => setAdminModalOpen(false)}
-        liveContent={siteContent}
-        cloudUser={authUser}
-        isCloudAdmin={isCoachAdmin}
-        onContentSaved={(updated) => {
-          setSiteContent(updated);
-          if (updated.batches && updated.batches.length > 0) {
-            setLiveBatches(updated.batches);
-          }
-        }}
-        onPublicDataUpdated={() => void refreshPublicFirestoreData()}
-      />
+      {adminModalOpen && (
+        <Suspense fallback={
+          <div role="status" aria-live="polite" className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 text-sm text-white backdrop-blur-sm">
+            Opening Coach Admin…
+          </div>
+        }>
+          <CoachAdminModal
+            open={adminModalOpen}
+            onClose={() => setAdminModalOpen(false)}
+            liveContent={siteContent}
+            cloudUser={authUser}
+            isCloudAdmin={isCoachAdmin}
+            onContentSaved={(updated) => {
+              setSiteContent(updated);
+              if (updated.batches && updated.batches.length > 0) {
+                setLiveBatches(updated.batches);
+              }
+            }}
+            onPublicDataUpdated={() => void refreshPublicFirestoreData()}
+          />
+        </Suspense>
+      )}
 
       {/* Google Ads Compliance Legal Modal */}
       {activeLegalDoc && (
