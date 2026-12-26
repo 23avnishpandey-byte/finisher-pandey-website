@@ -181,7 +181,13 @@
     </script>
   </head>
   <body class="antialiased selection:bg-[#D4B483] selection:text-[#0A0A0C]">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static first-render content helps crawlers that inspect HTML before React runs. -->
+      <main style="min-height:100vh;padding:3rem 1.5rem;background:#07080c;color:#f6f4ef;font-family:system-ui,sans-serif">
+        <h1 style="font-size:clamp(2rem,5vw,4rem);line-height:1.05">Finisher Pandey</h1>
+        <p style="max-width:42rem;color:#d4d6de">MMA, Brazilian Jiu-Jitsu, fitness, and personal coaching in Nashik, Maharashtra.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
