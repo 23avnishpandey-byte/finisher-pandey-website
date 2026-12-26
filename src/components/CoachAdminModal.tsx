@@ -5,7 +5,9 @@ import {
   Database,
   Download,
   Dumbbell,
+  Fingerprint,
   HelpCircle,
+  LockKeyhole,
   LayoutTemplate,
   MessageCircle,
   Phone,
@@ -26,10 +28,16 @@ import {
 import {
   deleteServerLead,
   deleteServerReview,
+  clearAdminSession,
+  fetchAdminAuthStatus,
   fetchAdminBootstrap,
+  fetchTodayVisitCount,
+  loginAdminWithPassword,
+  loginWithFingerprintPasskey,
   saveAdminSiteContent,
   updateServerLead,
   updateServerReviewStatus,
+  type AdminAuthStatus,
 } from '../lib/adminApi';
 import {
   deleteAdminLead,
@@ -107,16 +115,24 @@ export function CoachAdminModal({
   onContentSaved: (updated: SiteContentConfig) => void;
   onPublicDataUpdated: () => void;
 }) {
-  const [activeTab, setActiveTab] = useState<StudioTab>('contacts');
+  const [activeTab, setActiveTab] = useState<StudioTab>('leads');
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState('');
   const [saveToast, setSaveToast] = useState('');
   const [savingCms, setSavingCms] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [confirmUnsavedClose, setConfirmUnsavedClose] = useState(false);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
+  const [adminAuthenticated, setAdminAuthenticated] = useState(false);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [todayVisitCount, setTodayVisitCount] = useState<number | null>(null);
 
   const [cmsBaseline, setCmsBaseline] = useState<SiteContentConfig>(liveContent);
   const [cmsDraft, setCmsDraft] = useState<SiteContentConfig>(liveContent);
@@ -134,7 +150,11 @@ export function CoachAdminModal({
     setLoading(true);
     setActionError('');
     try {
-      const boot = await fetchAdminBootstrap();
+      const [boot, visits] = await Promise.all([
+        fetchAdminBootstrap(),
+        fetchTodayVisitCount().catch(() => null),
+      ]);
+      setTodayVisitCount(visits);
       let mergedLeads = boot.leads;
       let mergedReviews = boot.reviews;
 
@@ -175,13 +195,37 @@ export function CoachAdminModal({
   }, [isCloudAdmin]);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    let cancelled = false;
+    setAuthChecking(true);
+    setAuthError('');
+    void fetchAdminAuthStatus()
+      .then((status) => {
+        if (cancelled) return;
+        setAuthStatus(status);
+        setAdminAuthenticated(status.authenticated);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setAuthError(err instanceof Error ? err.message : 'Could not check admin sign-in.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && adminAuthenticated) {
       setConfirmUnsavedClose(false);
       setSaveToast('');
       setActionError('');
       void loadStudioData();
     }
-  }, [open, loadStudioData]);
+  }, [open, adminAuthenticated, loadStudioData]);
 
   const filteredLeads = useMemo(() => {
     const q = leadSearch.trim().toLowerCase();
@@ -207,6 +251,80 @@ export function CoachAdminModal({
   );
 
   if (!open) return null;
+
+  const handlePasswordLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthSubmitting(true);
+    setAuthError('');
+    try {
+      await loginAdminWithPassword(loginUsername.trim(), loginPassword);
+      setLoginPassword('');
+      setAdminAuthenticated(true);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Sign-in failed.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handlePasskeyLogin = async () => {
+    setAuthSubmitting(true);
+    setAuthError('');
+    try {
+      await loginWithFingerprintPasskey();
+      setAdminAuthenticated(true);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Passkey sign-in failed.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  if (authChecking || !adminAuthenticated) {
+    return (
+      <div className="fixed inset-0 z-[105] flex items-center justify-center bg-[var(--bg-page)] px-4 text-[var(--text-main)]" role="dialog" aria-modal="true" aria-label="Admin sign in">
+        <div className="gloss-panel w-full max-w-md rounded-2xl border-[var(--border-gold)] p-6 sm:p-8">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <div>
+              <div className="font-mono text-xs font-semibold tracking-[0.2em] text-[var(--accent)]">FINISHER PANDEY</div>
+              <h2 className="mt-2 font-display text-2xl font-bold">Admin sign in</h2>
+              <p className="mt-2 text-sm text-[var(--text-sub)]">Sign in to open the private coach control panel.</p>
+            </div>
+            <button type="button" onClick={onClose} aria-label="Close admin sign in" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] hover:border-[var(--border-gold)]"><X className="h-4 w-4" /></button>
+          </div>
+
+          {authChecking ? (
+            <div role="status" className="py-6 text-center text-sm text-[var(--text-sub)]">Checking sign-in…</div>
+          ) : authStatus?.needsSetup ? (
+            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-[var(--text-sub)]">
+              Admin sign-in is not configured yet. The site owner needs to set the admin username and password in the hosting service’s private environment settings.
+            </div>
+          ) : (
+            <form onSubmit={(event) => void handlePasswordLogin(event)} className="space-y-4">
+              <label className="block text-xs font-semibold text-[var(--text-main)]">
+                Username
+                <input autoComplete="username" required value={loginUsername} onChange={(event) => setLoginUsername(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none" />
+              </label>
+              <label className="block text-xs font-semibold text-[var(--text-main)]">
+                Password
+                <input autoComplete="current-password" type="password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none" />
+              </label>
+              {authError && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">{authError}</p>}
+              <button type="submit" disabled={authSubmitting} className="gloss-gold-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-60">
+                <LockKeyhole className="h-4 w-4" />
+                {authSubmitting ? 'Signing in…' : 'Sign in securely'}
+              </button>
+              {authStatus?.hasPasskeys && (
+                <button type="button" disabled={authSubmitting} onClick={() => void handlePasskeyLogin()} className="gloss-panel flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-[var(--text-main)] disabled:opacity-60">
+                  <Fingerprint className="h-4 w-4" /> Sign in with passkey
+                </button>
+              )}
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const publishContent = async (target: SiteContentConfig): Promise<SiteContentConfig | null> => {
     setSavingCms(true);
@@ -428,6 +546,17 @@ export function CoachAdminModal({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              clearAdminSession();
+              setAdminAuthenticated(false);
+              setAuthError('');
+            }}
+            className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-sub)] hover:border-[var(--border-gold)] hover:text-[var(--text-main)] whitespace-nowrap"
+          >
+            Sign out
+          </button>
           {isDirty ? (
             <>
               <button
@@ -625,7 +754,7 @@ export function CoachAdminModal({
               {/* TAB: LEADS INBOX */}
               {activeTab === 'leads' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
                       <div className="text-[11px] text-[var(--text-muted)]">Total Leads</div>
                       <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-main)] tabular-nums">
@@ -648,6 +777,12 @@ export function CoachAdminModal({
                       <div className="text-[11px] text-[var(--text-muted)]">Batch Schedule</div>
                       <div className="mt-1 font-display text-lg font-bold text-[var(--accent)]">
                         {cmsDraft.sections.showSchedule ? 'Visible' : 'Hidden'}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-4">
+                      <div className="text-[11px] text-[var(--text-muted)]">Visitors Today</div>
+                      <div className="mt-1 font-mono text-2xl font-bold text-[var(--accent)] tabular-nums">
+                        {todayVisitCount ?? '—'}
                       </div>
                     </div>
                   </div>

@@ -101,6 +101,27 @@ export async function fetchServerPublishedReviews(): Promise<ReviewRecord[]> {
   }
 }
 
+export async function recordPublicVisit(): Promise<void> {
+  try {
+    let visitorId = localStorage.getItem('fp_analytics_visitor');
+    if (!visitorId) {
+      visitorId = `v_${crypto.randomUUID()}`;
+      localStorage.setItem('fp_analytics_visitor', visitorId);
+    }
+    await apiRequest('/api/public/visit', {
+      method: 'POST',
+      body: JSON.stringify({ visitorId }),
+    });
+  } catch {
+    // Analytics is best-effort and must never delay the website.
+  }
+}
+
+export async function fetchTodayVisitCount(): Promise<number> {
+  const res = await apiRequest<{ visits: number }>('/api/admin/visits/today', {}, true);
+  return Number.isFinite(res.visits) ? res.visits : 0;
+}
+
 export async function submitLeadToServer(input: {
   id?: string;
   name: string;

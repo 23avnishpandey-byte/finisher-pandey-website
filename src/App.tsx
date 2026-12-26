@@ -72,6 +72,7 @@ import {
   type User,
 } from './lib/firebase';
 import {
+  recordPublicVisit,
   fetchPublicSiteContent,
   fetchServerPublishedReviews,
   submitLeadToServer,
@@ -667,6 +668,10 @@ export default function App() {
     } catch {
       // Ignore
     }
+  }, []);
+
+  useEffect(() => {
+    void recordPublicVisit();
   }, []);
 
   // Entry Phone Number Modal State

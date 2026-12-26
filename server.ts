@@ -40,6 +40,7 @@ const AUTH_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
 const CMS_FILE = path.resolve(DATA_DIR, 'site-cms.json');
 const LEADS_FILE = path.resolve(DATA_DIR, 'leads.json');
 const REVIEWS_FILE = path.resolve(DATA_DIR, 'reviews.json');
+const VISITS_FILE = path.resolve(DATA_DIR, 'visits.json');
 
 type AdminRoleSession = {
   sub: string;
@@ -794,6 +795,27 @@ async function startServer() {
       .sort((a, b) => b.createdAtMs - a.createdAtMs)
       .slice(0, 30);
     res.json({ reviews: published });
+  });
+
+  app.post('/api/public/visit', publicWriteRateLimit, async (req, res) => {
+    const visitorId = cleanText((req.body as Record<string, unknown>)?.visitorId, 80);
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(visitorId)) {
+      res.status(400).json({ error: 'Invalid visit token.' });
+      return;
+    }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const visits = await readJsonFile<{ date: string; visitorId: string }[]>(VISITS_FILE, []);
+    if (!visits.some((visit) => visit.date === today && visit.visitorId === visitorId)) {
+      visits.push({ date: today, visitorId });
+      await writeJsonAtomic(VISITS_FILE, visits.slice(-10000));
+    }
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/visits/today', requireAdmin, async (_req, res) => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const visits = await readJsonFile<{ date: string; visitorId: string }[]>(VISITS_FILE, []);
+    res.json({ date: today, visits: new Set(visits.filter((visit) => visit.date === today).map((visit) => visit.visitorId)).size });
   });
 
   app.post('/api/public/leads', publicWriteRateLimit, async (req, res) => {
