@@ -838,6 +838,7 @@ export default function App() {
   // Testimonials & Success Stories Carousel State
   const [storyFilter, setStoryFilter] = useState<StoryCategory>('All');
   const [activeStoryIdx, setActiveStoryIdx] = useState(0);
+  const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
@@ -854,6 +855,15 @@ export default function App() {
     quote: '',
   });
   const touchStartXRef = useRef<number | null>(null);
+  const galleryTouchStartXRef = useRef<number | null>(null);
+
+  const handlePrevGallery = () => {
+    setActiveGalleryIdx((prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length);
+  };
+
+  const handleNextGallery = () => {
+    setActiveGalleryIdx((prev) => (prev + 1) % GALLERY_ITEMS.length);
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -3090,47 +3100,84 @@ export default function App() {
                 </h2>
               </div>
               <p className="text-xs text-[var(--text-muted)] sm:text-sm">
-                Tap any portrait to enlarge · Swipe horizontally on mobile.
+                Swipe or use the arrows to browse · Tap a photo to enlarge.
               </p>
             </div>
 
-            <div className="no-scrollbar mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
-              {GALLERY_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-cursor="card"
-                  onClick={() => setLightboxImage(item)}
-                  className="gloss-panel group relative flex w-[76vw] max-w-[300px] shrink-0 snap-center flex-col overflow-hidden rounded-2xl text-left transition-all duration-200 hover:border-[var(--border-gold)] sm:w-auto sm:max-w-none"
+            <div
+              className="mt-6"
+              onTouchStart={(e) => {
+                galleryTouchStartXRef.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (galleryTouchStartXRef.current === null) return;
+                const endX = e.changedTouches[0]?.clientX ?? galleryTouchStartXRef.current;
+                const delta = endX - galleryTouchStartXRef.current;
+                galleryTouchStartXRef.current = null;
+                if (Math.abs(delta) > 45) {
+                  if (delta < 0) handleNextGallery();
+                  else handlePrevGallery();
+                }
+              }}
+            >
+              <div className="overflow-hidden rounded-2xl">
+                <div
+                  className="flex transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+                  style={{ transform: `translate3d(-${activeGalleryIdx * 100}%, 0, 0)` }}
                 >
-                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#0D0F14]">
-                    <CoachPhoto
-                      src={item.src}
-                      alt={item.alt}
-                      fallbackTitle={item.title}
-                      loading="lazy"
-                      width={720}
-                      height={960}
-                      className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${item.zoomClass}`}
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-gradient-to-t from-[#07080C] via-transparent to-transparent"
-                    />
-                    <div className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100">
-                      <Maximize2 className="h-4 w-4 text-[#E5BE7D]" />
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <h3 className="font-display text-sm font-bold text-[var(--text-main)] sm:text-base">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
-                      {item.caption}
-                    </p>
-                  </div>
-                </button>
-              ))}
+                  {GALLERY_ITEMS.map((item) => (
+                    <article key={item.id} className="gloss-panel grid w-full shrink-0 overflow-hidden rounded-2xl border-[var(--border-gold)] md:grid-cols-2">
+                      <button
+                        type="button"
+                        data-cursor="card"
+                        onClick={() => setLightboxImage(item)}
+                        aria-label={`Enlarge photo: ${item.title}`}
+                        className="group relative block aspect-[4/5] w-full overflow-hidden bg-[#0D0F14] text-left md:aspect-auto md:min-h-[460px]"
+                      >
+                        <CoachPhoto
+                          src={item.src}
+                          alt={item.alt}
+                          fallbackTitle={item.title}
+                          loading={activeGalleryIdx === GALLERY_ITEMS.findIndex((photo) => photo.id === item.id) ? 'eager' : 'lazy'}
+                          width={720}
+                          height={960}
+                          className={`absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] ${item.zoomClass}`}
+                        />
+                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                        <span className="absolute right-4 bottom-4 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md">
+                          <Maximize2 className="mr-1.5 inline h-3.5 w-3.5 text-[#E5BE7D]" />Tap to enlarge
+                        </span>
+                      </button>
+                      <div className="flex min-h-[210px] flex-col justify-between p-5 sm:p-8 md:p-10">
+                        <div>
+                          <div className="font-mono text-xs font-medium text-[var(--accent)]">COACH SHOWCASE · {String(activeGalleryIdx + 1).padStart(2, '0')}</div>
+                          <h3 className="mt-3 font-display text-2xl font-bold leading-tight text-[var(--text-main)] sm:text-3xl">{item.title}</h3>
+                          <p className="mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-sub)] sm:text-base">{item.caption}</p>
+                        </div>
+                        <div className="mt-8 flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-5">
+                          <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{String(activeGalleryIdx + 1).padStart(2, '0')} <span className="px-1 text-[var(--accent)]">/</span> {String(GALLERY_ITEMS.length).padStart(2, '0')}</span>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={handlePrevGallery} aria-label="Previous coach photo" className="gloss-panel inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-main)] transition hover:border-[var(--border-gold)] hover:text-[var(--accent)]"><ChevronLeft className="h-5 w-5" /></button>
+                            <button type="button" onClick={handleNextGallery} aria-label="Next coach photo" className="gloss-gold-btn inline-flex h-11 w-11 items-center justify-center rounded-full !p-0"><ChevronRight className="h-5 w-5" /></button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex justify-center gap-2" role="group" aria-label="Choose a coach photo">
+                {GALLERY_ITEMS.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={`Show photo ${index + 1}: ${item.title}`}
+                    aria-current={index === activeGalleryIdx ? 'true' : undefined}
+                    onClick={() => setActiveGalleryIdx(index)}
+                    className={`h-2.5 rounded-full transition-all motion-reduce:transition-none ${index === activeGalleryIdx ? 'w-8 bg-[var(--accent)]' : 'w-2.5 bg-white/25 hover:bg-white/50'}`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </section>
