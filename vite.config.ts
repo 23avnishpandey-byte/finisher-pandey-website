@@ -6,6 +6,26 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'firebase-vendor',
+                test: /node_modules[\\/](?:firebase|@firebase)[\\/]/,
+                priority: 2,
+              },
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](?:react|react-dom)[\\/]/,
+                priority: 1,
+              },
+            ],
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
