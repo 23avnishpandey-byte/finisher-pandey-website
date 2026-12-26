@@ -47,6 +47,7 @@ type AdminRoleSession = {
   sub: string;
   iat: number;
   exp: number;
+  authMethod?: 'google' | 'password' | 'passkey';
 };
 
 type StoredPasskey = {
@@ -422,13 +423,17 @@ function timingSafeCompareStrings(a: string, b: string): boolean {
   return crypto.timingSafeEqual(aDigest, bDigest);
 }
 
-function signSessionToken(username: string): { token: string; expiresAtMs: number } {
+function signSessionToken(
+  username: string,
+  authMethod: AdminRoleSession['authMethod'] = 'password'
+): { token: string; expiresAtMs: number } {
   const nowSec = Math.floor(Date.now() / 1000);
   const expSec = nowSec + 12 * 60 * 60; // 12h session
   const payload: AdminRoleSession = {
     sub: username,
     iat: nowSec,
     exp: expSec,
+    authMethod,
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payloadB64).digest('base64url');
@@ -562,6 +567,10 @@ function requireAdmin(req: Request, res: Response, next: NextFunction): void {
   const session = verifySessionToken(authHeader.slice(7).trim());
   if (!session) {
     res.status(401).json({ error: 'Administrator session is invalid or expired.' });
+    return;
+  }
+  if (IS_PROD && session.authMethod !== 'google') {
+    res.status(401).json({ error: 'Sign in with Avinash Pandey’s verified Google account to use the admin panel.' });
     return;
   }
 
@@ -931,8 +940,8 @@ async function startServer() {
       authMode: envCreds ? 'env' : stored ? 'local' : 'unclaimed',
       hasPasskeys: passkeysCount > 0,
       passkeysCount,
-      authenticated: Boolean(session),
-      username: session?.sub || null,
+      authenticated: Boolean(session && (!IS_PROD || session.authMethod === 'google')),
+      username: session && (!IS_PROD || session.authMethod === 'google') ? session.sub : null,
     });
   });
 
@@ -993,6 +1002,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/auth/login', async (req, res) => {
+    if (IS_PROD) {
+      res.status(403).json({ error: 'Production admin access uses Avinash Pandey’s verified Google account.' });
+      return;
+    }
     const clientIp = req.ip || 'unknown';
     if (!checkRateLimit(clientIp)) {
       res.status(429).json({ error: 'Too many login attempts. Please wait a few minutes.' });
@@ -1094,7 +1107,7 @@ async function startServer() {
         return;
       }
 
-      const session = signSessionToken(verifiedEmail);
+      const session = signSessionToken(verifiedEmail, 'google');
       res.json({ token: session.token, expiresAtMs: session.expiresAtMs, username: verifiedEmail });
     } catch {
       res.status(503).json({ error: 'Google sign-in verification is temporarily unavailable. Please try again.' });
@@ -1329,6 +1342,10 @@ async function startServer() {
 
   // WebAuthn Fingerprint / Biometric Login (Public Challenge -> Signed Bearer Session)
   app.post('/api/admin/auth/webauthn/login-options', async (req, res) => {
+    if (IS_PROD) {
+      res.status(403).json({ error: 'Production admin access uses Avinash Pandey’s verified Google account.' });
+      return;
+    }
     try {
       pruneChallenges();
       const stored = await getStoredAdminAuth();
@@ -1366,6 +1383,10 @@ async function startServer() {
   });
 
   app.post('/api/admin/auth/webauthn/login-verify', async (req, res) => {
+    if (IS_PROD) {
+      res.status(403).json({ error: 'Production admin access uses Avinash Pandey’s verified Google account.' });
+      return;
+    }
     try {
       pruneChallenges();
       const body = req.body as {
