@@ -744,6 +744,12 @@ async function startServer() {
     next();
   });
 
+  // Lightweight liveness endpoint for the hosting platform's health monitor.
+  app.get('/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({ status: 'ok' });
+  });
+
   const publicWriteRateLimit = (req: Request, res: Response, next: NextFunction): void => {
     const key = `${req.ip || 'unknown'}:${req.path}`;
     if (!allowRateLimitedRequest(key, 30, 10 * 60 * 1000)) {
