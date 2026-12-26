@@ -5,10 +5,9 @@ import {
   Database,
   Download,
   Dumbbell,
-  Fingerprint,
   HelpCircle,
-  LockKeyhole,
   LayoutTemplate,
+  LogIn,
   MessageCircle,
   Phone,
   RefreshCw,
@@ -32,12 +31,10 @@ import {
   fetchAdminAuthStatus,
   fetchAdminBootstrap,
   fetchTodayVisitCount,
-  loginAdminWithPassword,
-  loginWithFingerprintPasskey,
+  loginAdminWithGoogle,
   saveAdminSiteContent,
   updateServerLead,
   updateServerReviewStatus,
-  type AdminAuthStatus,
 } from '../lib/adminApi';
 import {
   deleteAdminLead,
@@ -46,6 +43,7 @@ import {
   fetchAdminReviews,
   signInWithGoogleForAdmin,
   signOutAdmin,
+  verifyCoachAdminAccess,
   updateAdminLead,
   updateAdminReviewStatus,
   type LeadRecord,
@@ -123,10 +121,7 @@ export function CoachAdminModal({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [confirmUnsavedClose, setConfirmUnsavedClose] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
-  const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
   const [adminAuthenticated, setAdminAuthenticated] = useState(false);
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
@@ -202,7 +197,6 @@ export function CoachAdminModal({
     void fetchAdminAuthStatus()
       .then((status) => {
         if (cancelled) return;
-        setAuthStatus(status);
         setAdminAuthenticated(status.authenticated);
       })
       .catch((err) => {
@@ -252,29 +246,18 @@ export function CoachAdminModal({
 
   if (!open) return null;
 
-  const handlePasswordLogin = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleGoogleLogin = async () => {
     setAuthSubmitting(true);
     setAuthError('');
     try {
-      await loginAdminWithPassword(loginUsername.trim(), loginPassword);
-      setLoginPassword('');
+      const user = await signInWithGoogleForAdmin();
+      if (!(await verifyCoachAdminAccess(user))) {
+        throw new Error('Admin access is only available to Avinash Pandey’s verified Google account.');
+      }
+      await loginAdminWithGoogle(await user.getIdToken());
       setAdminAuthenticated(true);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in failed.');
-    } finally {
-      setAuthSubmitting(false);
-    }
-  };
-
-  const handlePasskeyLogin = async () => {
-    setAuthSubmitting(true);
-    setAuthError('');
-    try {
-      await loginWithFingerprintPasskey();
-      setAdminAuthenticated(true);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Passkey sign-in failed.');
+      setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -295,31 +278,15 @@ export function CoachAdminModal({
 
           {authChecking ? (
             <div role="status" className="py-6 text-center text-sm text-[var(--text-sub)]">Checking sign-in…</div>
-          ) : authStatus?.needsSetup ? (
-            <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-[var(--text-sub)]">
-              Admin sign-in is not configured yet. The site owner needs to set the admin username and password in the hosting service’s private environment settings.
-            </div>
           ) : (
-            <form onSubmit={(event) => void handlePasswordLogin(event)} className="space-y-4">
-              <label className="block text-xs font-semibold text-[var(--text-main)]">
-                Username
-                <input autoComplete="username" required value={loginUsername} onChange={(event) => setLoginUsername(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none" />
-              </label>
-              <label className="block text-xs font-semibold text-[var(--text-main)]">
-                Password
-                <input autoComplete="current-password" type="password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none" />
-              </label>
+            <div className="space-y-4">
+              <p className="text-sm text-[var(--text-sub)]">Use Avinash Pandey’s verified Google account to continue.</p>
               {authError && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">{authError}</p>}
-              <button type="submit" disabled={authSubmitting} className="gloss-gold-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-60">
-                <LockKeyhole className="h-4 w-4" />
-                {authSubmitting ? 'Signing in…' : 'Sign in securely'}
+              <button type="button" onClick={() => void handleGoogleLogin()} disabled={authSubmitting} className="gloss-gold-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-60">
+                <LogIn className="h-4 w-4" />
+                {authSubmitting ? 'Checking Google account…' : 'Continue with Google'}
               </button>
-              {authStatus?.hasPasskeys && (
-                <button type="button" disabled={authSubmitting} onClick={() => void handlePasskeyLogin()} className="gloss-panel flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-[var(--text-main)] disabled:opacity-60">
-                  <Fingerprint className="h-4 w-4" /> Sign in with passkey
-                </button>
-              )}
-            </form>
+            </div>
           )}
         </div>
       </div>
@@ -550,8 +517,10 @@ export function CoachAdminModal({
             type="button"
             onClick={() => {
               clearAdminSession();
-              setAdminAuthenticated(false);
               setAuthError('');
+              void signOutAdmin();
+              setAdminAuthenticated(false);
+              onClose();
             }}
             className="min-h-[40px] rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-sub)] hover:border-[var(--border-gold)] hover:text-[var(--text-main)] whitespace-nowrap"
           >
