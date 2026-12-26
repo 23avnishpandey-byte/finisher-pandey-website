@@ -203,6 +203,15 @@ export async function loginAdminWithPassword(
   return res;
 }
 
+export async function loginAdminWithGoogle(idToken: string): Promise<{ token: string; username: string }> {
+  const res = await apiRequest<{ token: string; username: string }>('/api/admin/auth/google-login', {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
+  });
+  setAdminSession(res.token, res.username);
+  return res;
+}
+
 export async function updateAdminCredentials(input: {
   currentPassword: string;
   newUsername?: string;

@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
+import firebaseConfig from './firebase-applet-config.json';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -1045,6 +1046,59 @@ async function startServer() {
       expiresAtMs: session.expiresAtMs,
       username: stored.username,
     });
+  });
+
+  app.post('/api/admin/auth/google-login', async (req, res) => {
+    const clientIp = req.ip || 'unknown';
+    if (!checkRateLimit(clientIp)) {
+      res.status(429).json({ error: 'Too many sign-in attempts. Please wait a few minutes.' });
+      return;
+    }
+
+    const idToken = typeof req.body?.idToken === 'string' ? req.body.idToken : '';
+    if (idToken.length < 100 || idToken.length > 10_000) {
+      res.status(400).json({ error: 'A valid Google sign-in token is required.' });
+      return;
+    }
+
+    try {
+      const verifyResponse = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+          signal: AbortSignal.timeout(8_000),
+        }
+      );
+      const verifyData = (await verifyResponse.json().catch(() => ({}))) as {
+        users?: Array<{
+          email?: string;
+          emailVerified?: boolean;
+          providerUserInfo?: Array<{ providerId?: string }>;
+        }>;
+      };
+      const googleUser = verifyData.users?.[0];
+      const verifiedEmail = (googleUser?.email || '').trim().toLowerCase();
+      const hasGoogleProvider = googleUser?.providerUserInfo?.some(
+        (provider) => provider.providerId === 'google.com'
+      );
+
+      if (
+        !verifyResponse.ok ||
+        !googleUser?.emailVerified ||
+        !hasGoogleProvider ||
+        verifiedEmail !== '23avnishpandey@gmail.com'
+      ) {
+        res.status(401).json({ error: 'Use Avinash Pandey’s verified Google account to open the admin panel.' });
+        return;
+      }
+
+      const session = signSessionToken(verifiedEmail);
+      res.json({ token: session.token, expiresAtMs: session.expiresAtMs, username: verifiedEmail });
+    } catch {
+      res.status(503).json({ error: 'Google sign-in verification is temporarily unavailable. Please try again.' });
+    }
   });
 
   app.post('/api/admin/auth/change-password', requireAdmin, async (req, res) => {

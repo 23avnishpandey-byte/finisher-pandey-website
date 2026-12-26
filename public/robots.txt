@@ -3,5 +3,19 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 
-# Production domain sitemap (update if you use a different domain)
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+
 Sitemap: https://finisherpandey.com/sitemap.xml

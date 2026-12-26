@@ -94,13 +94,14 @@
       })();
     </script>
 
-    <!-- Schema.org Structured Data (ExerciseGym / LocalBusiness + FAQPage) -->
+    <!-- Schema.org Structured Data (gym, coach, and FAQ) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
           {
             "@type": "ExerciseGym",
+            "@id": "https://finisherpandey.com/#gym",
             "name": "Finisher Pandey – Paradise Fight Club Nashik",
             "alternateName": "Thefinisherpandey",
             "description": "Paradise Fight Club Nashik offers MMA, BJJ classes in Nashik, 1-on-1 personal gym training, and certified OPD nutrition coaching by Avinash Pandey in Mahatma Nagar.",
@@ -119,10 +120,23 @@
               "https://instagram.com/Thefinisherpandey"
             ],
             "founder": {
-              "@type": "Person",
-              "name": "Avinash Pandey",
-              "alternateName": "Finisher Pandey",
-              "jobTitle": "MMA Fighter, BJJ Brown Belt Coach, Personal Trainer & Nutritionist"
+              "@id": "https://finisherpandey.com/#coach"
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://finisherpandey.com/#coach",
+            "name": "Avinash Pandey",
+            "alternateName": "Finisher Pandey",
+            "url": "https://finisherpandey.com/",
+            "image": "https://finisherpandey.com/assets/optimized/finisher-danger-logo.webp",
+            "jobTitle": "MMA Coach and Personal Trainer",
+            "description": "Avinash ‘Finisher’ Pandey coaches MMA, Brazilian Jiu-Jitsu, personal training, and nutrition in Nashik, Maharashtra.",
+            "sameAs": [
+              "https://instagram.com/Thefinisherpandey"
+            ],
+            "worksFor": {
+              "@id": "https://finisherpandey.com/#gym"
             }
           },
           {

@@ -33,7 +33,6 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
-  'vilasahi@gmail.com',
   '23avnishpandey@gmail.com',
 ] as const;
 
@@ -114,15 +113,7 @@ export async function signOutAdmin(): Promise<void> {
 export async function verifyCoachAdminAccess(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified) return false;
   const email = (user.email || '').toLowerCase();
-  if (BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === email)) {
-    return true;
-  }
-  try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
-  } catch {
-    return false;
-  }
+  return BOOTSTRAPPED_ADMIN_EMAILS.some((allowedEmail) => allowedEmail.toLowerCase() === email);
 }
 
 // ============================================================================

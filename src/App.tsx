@@ -65,6 +65,7 @@ import {
   onAuthStateChanged,
   submitLeadToFirestore,
   submitReviewToFirestore,
+  signInWithGoogleForAdmin,
   verifyCoachAdminAccess,
   type BatchSlotRecord,
   type ReviewCategory,
@@ -72,6 +73,7 @@ import {
   type User,
 } from './lib/firebase';
 import {
+  loginAdminWithGoogle,
   recordPublicVisit,
   fetchPublicSiteContent,
   fetchServerPublishedReviews,
@@ -606,6 +608,9 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [isCoachAdmin, setIsCoachAdmin] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminEntryMessage, setAdminEntryMessage] = useState('');
+  const [adminEntryBusy, setAdminEntryBusy] = useState(false);
+  const [coachWelcomeVisible, setCoachWelcomeVisible] = useState(false);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -613,12 +618,43 @@ export default function App() {
       if (user) {
         const ok = await verifyCoachAdminAccess(user);
         setIsCoachAdmin(ok);
+        setCoachWelcomeVisible(ok);
       } else {
         setIsCoachAdmin(false);
+        setCoachWelcomeVisible(false);
       }
     });
     return unsub;
   }, []);
+
+  useEffect(() => {
+    if (!adminEntryMessage) return;
+    const timer = window.setTimeout(() => setAdminEntryMessage(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [adminEntryMessage]);
+
+  const openCoachAdmin = async () => {
+    if (adminEntryBusy) return;
+    setAdminEntryBusy(true);
+    setAdminEntryMessage('');
+    try {
+      const user = authUser?.email?.toLowerCase() === '23avnishpandey@gmail.com'
+        ? authUser
+        : await signInWithGoogleForAdmin();
+      if (!(await verifyCoachAdminAccess(user))) {
+        setAdminEntryMessage('Admin access is only available to Avinash Pandey’s verified Google account.');
+        return;
+      }
+      await loginAdminWithGoogle(await user.getIdToken());
+      setIsCoachAdmin(true);
+      setCoachWelcomeVisible(false);
+      setAdminModalOpen(true);
+    } catch (error) {
+      setAdminEntryMessage(error instanceof Error ? error.message : 'Google sign-in could not be completed.');
+    } finally {
+      setAdminEntryBusy(false);
+    }
+  };
 
   // Theme State (Dark / Light / Auto)
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -1551,6 +1587,20 @@ export default function App() {
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-[var(--bg-page)] text-[var(--text-main)] select-none transition-colors duration-200 pb-20 md:pb-0">
       {showPreloader && <PunchPreloader exiting={preloaderExiting} />}
+      {adminEntryMessage && (
+        <div role="status" aria-live="polite" className="fixed top-20 left-1/2 z-[120] w-[min(92vw,32rem)] -translate-x-1/2 rounded-xl border border-[var(--border-gold)] bg-[var(--bg-surface-strong)] px-4 py-3 text-sm text-[var(--text-main)] shadow-2xl">
+          {adminEntryMessage}
+        </div>
+      )}
+      {coachWelcomeVisible && !adminModalOpen && (
+        <div className="fixed right-4 bottom-24 z-[100] w-[min(92vw,22rem)] rounded-2xl border border-[var(--border-gold)] bg-[var(--bg-surface-strong)] p-4 text-[var(--text-main)] shadow-2xl md:bottom-6">
+          <p className="text-sm font-semibold">Welcome, Avinash. This Google account has coach admin access.</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => void openCoachAdmin()} className="gloss-gold-btn min-h-10 rounded-xl px-3 text-xs font-bold">Open admin panel</button>
+            <button type="button" onClick={() => setCoachWelcomeVisible(false)} className="min-h-10 rounded-xl border border-[var(--border-subtle)] px-3 text-xs font-semibold">Dismiss</button>
+          </div>
+        </div>
+      )}
 
       <div
         aria-hidden="true"
@@ -1622,16 +1672,17 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setAdminModalOpen(true)}
+              onClick={() => void openCoachAdmin()}
               aria-label="Open Coach Admin Studio"
-              title="Coach Admin Studio"
+              title={adminEntryBusy ? 'Checking Google account…' : 'Coach Admin Studio'}
+              disabled={adminEntryBusy}
               className={`gloss-panel hidden h-10 w-10 items-center justify-center rounded-xl transition-colors md:inline-flex ${
                 isCoachAdmin
                   ? 'border-[var(--accent)] text-[var(--accent)]'
                   : 'text-[var(--text-muted)] hover:border-[var(--border-gold)] hover:text-[var(--accent)]'
               }`}
             >
-              <Shield className="h-4 w-4" />
+              <Shield className={`h-4 w-4 ${adminEntryBusy ? 'animate-pulse' : ''}`} />
             </button>
 
             <MagneticButton
@@ -1696,8 +1747,9 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setAdminModalOpen(true);
+                  void openCoachAdmin();
                 }}
+                disabled={adminEntryBusy}
                 className="flex min-h-[44px] items-center justify-between py-2 text-left text-sm font-semibold text-[var(--accent)]"
               >
                 <span className="inline-flex items-center gap-2">
@@ -4453,7 +4505,10 @@ export default function App() {
         }>
           <CoachAdminModal
             open={adminModalOpen}
-            onClose={() => setAdminModalOpen(false)}
+            onClose={() => {
+              setAdminModalOpen(false);
+              setCoachWelcomeVisible(isCoachAdmin);
+            }}
             liveContent={siteContent}
             cloudUser={authUser}
             isCloudAdmin={isCoachAdmin}
@@ -4594,7 +4649,8 @@ export default function App() {
               </a>
               <button
                 type="button"
-                onClick={() => setAdminModalOpen(true)}
+                onClick={() => void openCoachAdmin()}
+                disabled={adminEntryBusy}
                 className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-[var(--accent)] transition-opacity hover:opacity-80"
               >
                 <Shield className="h-3.5 w-3.5" />
